@@ -1,0 +1,34 @@
+name: Monitor upstream PRs
+
+on:
+  schedule:
+    - cron: '37 16 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: upstream-pr-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'leejongyoung/gooroom-session-manager' && github.ref == 'refs/heads/work'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: leejongyoung/egovframe-docs
+          ref: fc147f6aae6c295bfa6f26d7b871beb86c4047ea
+          sparse-checkout: |
+            /scripts/fork_github.py
+            /scripts/monitor_upstream_prs.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Update fork PR monitor
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPSTREAM_REPOSITORY: gooroom/gooroom-session-manager
+          MONITOR_ISSUE: '4'
+        run: python3 scripts/monitor_upstream_prs.py --publish --monitor-only
